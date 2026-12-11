@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4f46e5"/>
+      <stop offset="100%" stop-color="#312e81"/>
+    </linearGradient>
+    <linearGradient id="screenGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1e1b4b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <!-- Background with squircle radius -->
+  <rect width="512" height="512" rx="112" fill="url(#bgGrad)"/>
+  
+  <!-- Outer Smartphone Body -->
+  <rect x="136" y="66" width="240" height="380" rx="36" fill="#0f172a" stroke="#818cf8" stroke-width="8"/>
+  
+  <!-- Screen Area -->
+  <rect x="154" y="96" width="204" height="320" rx="20" fill="url(#screenGrad)"/>
+  
+  <!-- Dynamic Island / Speaker notch -->
+  <rect x="226" y="108" width="60" height="12" rx="6" fill="#0f172a"/>
+  
+  <!-- Simulated Barcode Graphic in Center of Screen -->
+  <g fill="#38bdf8" opacity="0.95">
+    <rect x="180" y="170" width="8" height="60" rx="2"/>
+    <rect x="194" y="170" width="4" height="60" rx="1"/>
+    <rect x="204" y="170" width="12" height="60" rx="2"/>
+    <rect x="222" y="170" width="6" height="60" rx="1"/>
+    <rect x="234" y="170" width="16" height="60" rx="2"/>
+    <rect x="256" y="170" width="6" height="60" rx="1"/>
+    <rect x="268" y="170" width="10" height="60" rx="2"/>
+    <rect x="284" y="170" width="4" height="60" rx="1"/>
+    <rect x="294" y="170" width="14" height="60" rx="2"/>
+    <rect x="314" y="170" width="6" height="60" rx="1"/>
+    <rect x="326" y="170" width="6" height="60" rx="1"/>
+  </g>
+  
+  <!-- POS Scan Beam Laser Line -->
+  <line x1="168" y1="200" x2="344" y2="200" stroke="#f43f5e" stroke-width="4" stroke-linecap="round"/>
+  
+  <!-- Text Label under Barcode -->
+  <text x="256" y="260" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="bold" fill="#a5b4fc" text-anchor="middle" letter-spacing="3">IMEI // POS</text>
+  
+  <!-- Verified Badge / Check circle -->
+  <circle cx="256" cy="330" r="32" fill="#10b981"/>
+  <path d="M242 330l10 10 18-20" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
