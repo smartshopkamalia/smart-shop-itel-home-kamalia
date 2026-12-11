@@ -1,0 +1,347 @@
+{
+  "entities": {
+    "FirmWorkspace": {
+      "title": "FirmWorkspace",
+      "description": "Isolated firm / branch workspace profile and settings stored under /firms/{firmId}. Supports unlimited Vyapar-style multi-firm branches.",
+      "type": "object",
+      "properties": {
+        "firmId": {
+          "type": "string",
+          "description": "Unique firm/branch identifier matching document ID (default primary firm: smartshop_kamalia_main).",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "firmName": {
+          "type": "string",
+          "description": "Display name of the firm or branch.",
+          "maxLength": 120,
+          "minLength": 1
+        },
+        "branchCode": {
+          "type": "string",
+          "description": "Short branch code for header switcher and receipts (e.g., KML-01).",
+          "maxLength": 32,
+          "minLength": 1
+        },
+        "address": {
+          "type": "string",
+          "description": "Branch street address printed on invoices and thermal receipts.",
+          "maxLength": 300,
+          "minLength": 0
+        },
+        "phone": {
+          "type": "string",
+          "description": "Branch contact phone number.",
+          "maxLength": 64,
+          "minLength": 0
+        },
+        "email": {
+          "type": "string",
+          "description": "Branch contact email address.",
+          "maxLength": 160,
+          "minLength": 0
+        },
+        "tagline": {
+          "type": "string",
+          "description": "Branch tagline shown under firm name on invoices and receipts.",
+          "maxLength": 200,
+          "minLength": 0
+        },
+        "headerText": {
+          "type": "string",
+          "description": "Optional custom logo/header banner text for thermal and PDF printouts.",
+          "maxLength": 200,
+          "minLength": 0
+        },
+        "taxNumber": {
+          "type": "string",
+          "description": "Firm NTN / STRN / GST registration number.",
+          "maxLength": 80,
+          "minLength": 0
+        },
+        "currencySymbol": {
+          "type": "string",
+          "description": "Currency symbol used across this firm (e.g., Rs., $, AED).",
+          "maxLength": 16,
+          "minLength": 1
+        },
+        "taxRatePercent": {
+          "type": "number",
+          "description": "Default tax percentage applied to sales in this firm."
+        },
+        "isDefault": {
+          "type": "boolean",
+          "description": "Whether this firm is the primary default branch (protected from deletion)."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether this firm/branch is currently active."
+        },
+        "shopSettings": {
+          "type": "object",
+          "description": "Complete firm ShopSettings object including printConfig, reviewQrConfig, and stockAgingConfig."
+        },
+        "monthlyBackupConfig": {
+          "type": "object",
+          "description": "Firm-specific monthly rebate/backup target configuration."
+        },
+        "customBrands": {
+          "type": "array",
+          "description": "Bounded list of configured brand names for this firm (max 200)."
+        },
+        "syncVersion": {
+          "type": "integer",
+          "description": "Schema/sync epoch version number (>= 4 for multi-firm)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the firm workspace was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest firm configuration update."
+        }
+      },
+      "required": [
+        "firmId",
+        "firmName",
+        "branchCode",
+        "address",
+        "phone",
+        "email",
+        "tagline",
+        "headerText",
+        "taxNumber",
+        "currencySymbol",
+        "taxRatePercent",
+        "isDefault",
+        "isActive",
+        "shopSettings",
+        "monthlyBackupConfig",
+        "customBrands",
+        "syncVersion",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FirmRecord": {
+      "title": "FirmRecord",
+      "description": "Strictly isolated business record stored under /firms/{firmId}/{inventory|sales|purchases|parties|cashbook|staff}/{recordId}.",
+      "type": "object",
+      "properties": {
+        "firmId": {
+          "type": "string",
+          "description": "Parent firm identifier matching the document path firmId.",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "collection": {
+          "type": "string",
+          "description": "Domain collection identifier scoped to the matching subcollection.",
+          "maxLength": 48,
+          "minLength": 1
+        },
+        "recordId": {
+          "type": "string",
+          "description": "Deterministic alphanumeric document key matching document ID.",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "payload": {
+          "type": "object",
+          "description": "Native Firestore Map holding the record fields."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "firmId",
+        "collection",
+        "recordId",
+        "payload",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StaffAccountDirectory": {
+      "title": "StaffAccountDirectory",
+      "description": "Global authentication and firm-assignment directory at /staff_accounts/{staffId} enabling firm-locked login from any device.",
+      "type": "object",
+      "properties": {
+        "staffId": {
+          "type": "string",
+          "description": "Unique staff account ID matching document ID.",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "firmId": {
+          "type": "string",
+          "description": "Assigned firmId for staff users, or '__ALL__' for Super Admin.",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "description": "Unique login ID across the POS portal.",
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "description": "Full display name of staff member.",
+          "maxLength": 120,
+          "minLength": 1
+        },
+        "pin": {
+          "type": "string",
+          "description": "Password or PIN used at startup login gate.",
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "role": {
+          "type": "string",
+          "description": "Assigned role label.",
+          "enum": [
+            "Admin",
+            "Manager",
+            "Cashier",
+            "Accountant",
+            "Salesman",
+            "Sales Staff"
+          ]
+        },
+        "phone": {
+          "type": "string",
+          "description": "Staff contact phone number.",
+          "maxLength": 40,
+          "minLength": 0
+        },
+        "isSuperAdmin": {
+          "type": "boolean",
+          "description": "True only for global Super Admin who can switch and manage all firms."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether this account is active for login."
+        },
+        "permissions": {
+          "type": "object",
+          "description": "Granular feature permissions map."
+        },
+        "passwordExplicitlySet": {
+          "type": "boolean",
+          "description": "Tracks whether default admin credentials were explicitly updated."
+        },
+        "syncVersion": {
+          "type": "integer",
+          "description": "Sync version (>= 1)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "staffId",
+        "firmId",
+        "username",
+        "name",
+        "pin",
+        "role",
+        "phone",
+        "isSuperAdmin",
+        "isActive",
+        "permissions",
+        "passwordExplicitlySet",
+        "syncVersion",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LegacyStoreWorkspace": {
+      "title": "LegacyStoreWorkspace",
+      "description": "Read-only legacy single-store workspace path for one-time automatic migration into /firms/smartshop_kamalia_main.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" }
+      }
+    },
+    "ConnectionProbe": {
+      "title": "ConnectionProbe",
+      "description": "Read-only connection verification probe path.",
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "firestore": {
+    "/firms/{firmId}": {
+      "schema": { "$ref": "#/entities/FirmWorkspace" },
+      "description": "Isolated firm/branch profile, invoice header settings, tax/currency config, monthly backup config, and custom brands."
+    },
+    "/firms/{firmId}/inventory/{recordId}": {
+      "schema": { "$ref": "#/entities/FirmRecord" },
+      "description": "Firm-isolated inventory records: product_models, devices, accessories, stock_audits, combo_bundles, price_change_logs, warranty_claims, scheme_imeis, scheme_claims, monthly_backup_claims."
+    },
+    "/firms/{firmId}/sales/{recordId}": {
+      "schema": { "$ref": "#/entities/FirmRecord" },
+      "description": "Firm-isolated sales records: invoices, sale_returns, quotations, repairs, demand_entries, customer_care_followups, commission_rules."
+    },
+    "/firms/{firmId}/purchases/{recordId}": {
+      "schema": { "$ref": "#/entities/FirmRecord" },
+      "description": "Firm-isolated purchase records: purchase_bills, purchase_orders, purchase_returns."
+    },
+    "/firms/{firmId}/parties/{recordId}": {
+      "schema": { "$ref": "#/entities/FirmRecord" },
+      "description": "Firm-isolated parties & khata ledgers: customers, suppliers, cust_ledgers, sup_ledgers."
+    },
+    "/firms/{firmId}/cashbook/{recordId}": {
+      "schema": { "$ref": "#/entities/FirmRecord" },
+      "description": "Firm-isolated cash/bank & accounting lock records: cashbank_txs, bank_accounts, daily_cash_closings, locked_periods."
+    },
+    "/firms/{firmId}/staff/{recordId}": {
+      "schema": { "$ref": "#/entities/FirmRecord" },
+      "description": "Firm-isolated staff, shift sessions, and activity audit logs: users, shifts, activity_logs."
+    },
+    "/staff_accounts/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffAccountDirectory" },
+      "description": "Global staff login directory mapping usernames/PINs to either Super Admin (__ALL__) or a strictly bound firmId."
+    },
+    "/stores/{storeId}": {
+      "schema": { "$ref": "#/entities/LegacyStoreWorkspace" },
+      "description": "Legacy read-only migration source for smartshop_kamalia_main."
+    },
+    "/stores/{storeId}/records/{recordId}": {
+      "schema": { "$ref": "#/entities/LegacyStoreWorkspace" },
+      "description": "Legacy read-only migration records source for smartshop_kamalia_main."
+    },
+    "/test/{docId}": {
+      "schema": { "$ref": "#/entities/ConnectionProbe" },
+      "description": "Startup Firestore server connectivity check path (/test/connection)."
+    }
+  }
+}

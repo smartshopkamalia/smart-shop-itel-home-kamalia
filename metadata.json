@@ -1,0 +1,6 @@
+{
+  "name": "CellularPOS - Mobile Shop Inventory & POS System",
+  "description": "Comprehensive mobile retail inventory management software with IMEI tracking, point of sale billing, repair ticketing, and stock analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,527 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCustomBrandsList(brands) {
+      return brands is list
+        && brands.size() <= 200
+        && (brands.size() == 0 || (brands[0] is string && brands[0].size() >= 1 && brands[0].size() <= 60));
+    }
+
+    function isAllowedStaffRole(role) {
+      return role is string
+        && role in ['Admin', 'Manager', 'Cashier', 'Accountant', 'Salesman', 'Sales Staff'];
+    }
+
+    // --- Validation Blueprints ---
+    function isValidFirmWorkspace(data, firmId) {
+      return data.keys().hasAll([
+          'firmId',
+          'firmName',
+          'branchCode',
+          'address',
+          'phone',
+          'email',
+          'tagline',
+          'headerText',
+          'taxNumber',
+          'currencySymbol',
+          'taxRatePercent',
+          'isDefault',
+          'isActive',
+          'shopSettings',
+          'monthlyBackupConfig',
+          'customBrands',
+          'syncVersion',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'firmId',
+          'firmName',
+          'branchCode',
+          'address',
+          'phone',
+          'email',
+          'tagline',
+          'headerText',
+          'taxNumber',
+          'currencySymbol',
+          'taxRatePercent',
+          'isDefault',
+          'isActive',
+          'shopSettings',
+          'monthlyBackupConfig',
+          'customBrands',
+          'syncVersion',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.firmId)
+        && data.firmId == firmId
+        && data.firmId != '__ALL__'
+        && data.firmName is string
+        && data.firmName.size() >= 1
+        && data.firmName.size() <= 120
+        && data.branchCode is string
+        && data.branchCode.size() >= 1
+        && data.branchCode.size() <= 32
+        && data.address is string
+        && data.address.size() <= 300
+        && data.phone is string
+        && data.phone.size() <= 64
+        && data.email is string
+        && data.email.size() <= 160
+        && data.tagline is string
+        && data.tagline.size() <= 200
+        && data.headerText is string
+        && data.headerText.size() <= 200
+        && data.taxNumber is string
+        && data.taxNumber.size() <= 80
+        && data.currencySymbol is string
+        && data.currencySymbol.size() >= 1
+        && data.currencySymbol.size() <= 16
+        && data.taxRatePercent is number
+        && data.taxRatePercent >= 0
+        && data.taxRatePercent <= 100
+        && data.isDefault is bool
+        && data.isActive is bool
+        && data.shopSettings is map
+        && data.monthlyBackupConfig is map
+        && isValidCustomBrandsList(data.customBrands)
+        && data.syncVersion is int
+        && data.syncVersion >= 1
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isAllowedCollectionForSubcol(subcol, col) {
+      return col is string
+        && col.size() >= 1
+        && col.size() <= 48
+        && (
+          (subcol == 'inventory' && col in [
+            'product_models',
+            'devices',
+            'accessories',
+            'stock_audits',
+            'combo_bundles',
+            'price_change_logs',
+            'warranty_claims',
+            'scheme_imeis',
+            'scheme_claims',
+            'monthly_backup_claims'
+          ])
+          || (subcol == 'sales' && col in [
+            'invoices',
+            'sale_returns',
+            'quotations',
+            'repairs',
+            'demand_entries',
+            'customer_care_followups',
+            'commission_rules'
+          ])
+          || (subcol == 'purchases' && col in [
+            'purchase_bills',
+            'purchase_orders',
+            'purchase_returns'
+          ])
+          || (subcol == 'parties' && col in [
+            'customers',
+            'suppliers',
+            'cust_ledgers',
+            'sup_ledgers'
+          ])
+          || (subcol == 'cashbook' && col in [
+            'cashbank_txs',
+            'bank_accounts',
+            'daily_cash_closings',
+            'locked_periods'
+          ])
+          || (subcol == 'staff' && col in [
+            'users',
+            'shifts',
+            'activity_logs'
+          ])
+        );
+    }
+
+    function isValidFirmRecord(data, firmId, subcol, recordId) {
+      return data.keys().hasAll([
+          'firmId',
+          'collection',
+          'recordId',
+          'payload',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'firmId',
+          'collection',
+          'recordId',
+          'payload',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.firmId)
+        && data.firmId == firmId
+        && data.firmId != '__ALL__'
+        && isAllowedCollectionForSubcol(subcol, data.collection)
+        && isValidId(data.recordId)
+        && data.recordId == recordId
+        && data.payload is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStaffAccount(data, staffId) {
+      return data.keys().hasAll([
+          'staffId',
+          'firmId',
+          'username',
+          'name',
+          'pin',
+          'role',
+          'phone',
+          'isSuperAdmin',
+          'isActive',
+          'permissions',
+          'passwordExplicitlySet',
+          'syncVersion',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'staffId',
+          'firmId',
+          'username',
+          'name',
+          'pin',
+          'role',
+          'phone',
+          'isSuperAdmin',
+          'isActive',
+          'permissions',
+          'passwordExplicitlySet',
+          'syncVersion',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.staffId)
+        && data.staffId == staffId
+        && isValidId(data.firmId)
+        && data.username is string
+        && data.username.size() >= 1
+        && data.username.size() <= 64
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 120
+        && data.pin is string
+        && data.pin.size() >= 1
+        && data.pin.size() <= 64
+        && isAllowedStaffRole(data.role)
+        && data.phone is string
+        && data.phone.size() <= 40
+        && data.isSuperAdmin is bool
+        && data.isActive is bool
+        && data.permissions is map
+        && data.passwordExplicitlySet is bool
+        && data.syncVersion is int
+        && data.syncVersion >= 1
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (
+          (data.isSuperAdmin == true && data.firmId == '__ALL__' && data.staffId == 'USR-ADMIN')
+          || (data.isSuperAdmin == false && data.firmId != '__ALL__')
+        );
+    }
+
+    // --- Isolated Multi-Firm Workspaces (/firms/{firmId}) ---
+    match /firms/{firmId} {
+      allow get: if isValidId(firmId);
+
+      allow list: if existing().syncVersion >= 1;
+
+      allow create: if isValidId(firmId)
+        && isValidFirmWorkspace(incoming(), firmId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (firmId == 'smartshop_kamalia_main' || incoming().isDefault == false);
+
+      allow update: if isValidId(firmId)
+        && isValidFirmWorkspace(incoming(), firmId)
+        && incoming().firmId == existing().firmId
+        && incoming().isDefault == existing().isDefault
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'firmName',
+          'branchCode',
+          'address',
+          'phone',
+          'email',
+          'tagline',
+          'headerText',
+          'taxNumber',
+          'currencySymbol',
+          'taxRatePercent',
+          'isActive',
+          'shopSettings',
+          'monthlyBackupConfig',
+          'customBrands',
+          'syncVersion',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(firmId)
+        && firmId != 'smartshop_kamalia_main'
+        && existing().isDefault == false;
+
+      match /inventory/{recordId} {
+        allow get: if isValidId(firmId) && isValidId(recordId);
+        allow list: if isValidId(firmId) && existing().firmId == firmId;
+        allow create: if isValidId(firmId)
+          && isValidId(recordId)
+          && isValidFirmRecord(incoming(), firmId, 'inventory', recordId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (
+            exists(/databases/$(database)/documents/firms/$(firmId))
+            || existsAfter(/databases/$(database)/documents/firms/$(firmId))
+          );
+        allow update: if isValidId(firmId)
+          && isValidId(recordId)
+          && isValidFirmRecord(incoming(), firmId, 'inventory', recordId)
+          && incoming().firmId == existing().firmId
+          && incoming().collection == existing().collection
+          && incoming().recordId == existing().recordId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['payload', 'updatedAt'])
+          && exists(/databases/$(database)/documents/firms/$(firmId));
+        allow delete: if isValidId(firmId)
+          && isValidId(recordId)
+          && existing().firmId == firmId
+          && exists(/databases/$(database)/documents/firms/$(firmId));
+      }
+
+      match /sales/{recordId} {
+        allow get: if isValidId(firmId) && isValidId(recordId);
+        allow list: if isValidId(firmId) && existing().firmId == firmId;
+        allow create: if isValidId(firmId)
+          && isValidId(recordId)
+          && isValidFirmRecord(incoming(), firmId, 'sales', recordId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (
+            exists(/databases/$(database)/documents/firms/$(firmId))
+            || existsAfter(/databases/$(database)/documents/firms/$(firmId))
+          );
+        allow update: if isValidId(firmId)
+          && isValidId(recordId)
+          && isValidFirmRecord(incoming(), firmId, 'sales', recordId)
+          && incoming().firmId == existing().firmId
+          && incoming().collection == existing().collection
+          && incoming().recordId == existing().recordId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['payload', 'updatedAt'])
+          && exists(/databases/$(database)/documents/firms/$(firmId));
+        allow delete: if isValidId(firmId)
+          && isValidId(recordId)
+          && existing().firmId == firmId
+          && exists(/databases/$(database)/documents/firms/$(firmId));
+      }
+
+      match /purchases/{recordId} {
+        allow get: if isValidId(firmId) && isValidId(recordId);
+        allow list: if isValidId(firmId) && existing().firmId == firmId;
+        allow create: if isValidId(firmId)
+          && isValidId(recordId)
+          && isValidFirmRecord(incoming(), firmId, 'purchases', recordId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (
+            exists(/databases/$(database)/documents/firms/$(firmId))
+            || existsAfter(/databases/$(database)/documents/firms/$(firmId))
+          );
+        allow update: if isValidId(firmId)
+          && isValidId(recordId)
+          && isValidFirmRecord(incoming(), firmId, 'purchases', recordId)
+          && incoming().firmId == existing().firmId
+          && incoming().collection == existing().collection
+          && incoming().recordId == existing().recordId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['payload', 'updatedAt'])
+          && exists(/databases/$(database)/documents/firms/$(firmId));
+        allow delete: if isValidId(firmId)
+          && isValidId(recordId)
+          && existing().firmId == firmId
+          && exists(/databases/$(database)/documents/firms/$(firmId));
+      }
+
+      match /parties/{recordId} {
+        allow get: if isValidId(firmId) && isValidId(recordId);
+        allow list: if isValidId(firmId) && existing().firmId == firmId;
+        allow create: if isValidId(firmId)
+          && isValidId(recordId)
+          && isValidFirmRecord(incoming(), firmId, 'parties', recordId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (
+            exists(/databases/$(database)/documents/firms/$(firmId))
+            || existsAfter(/databases/$(database)/documents/firms/$(firmId))
+          );
+        allow update: if isValidId(firmId)
+          && isValidId(recordId)
+          && isValidFirmRecord(incoming(), firmId, 'parties', recordId)
+          && incoming().firmId == existing().firmId
+          && incoming().collection == existing().collection
+          && incoming().recordId == existing().recordId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['payload', 'updatedAt'])
+          && exists(/databases/$(database)/documents/firms/$(firmId));
+        allow delete: if isValidId(firmId)
+          && isValidId(recordId)
+          && existing().firmId == firmId
+          && exists(/databases/$(database)/documents/firms/$(firmId));
+      }
+
+      match /cashbook/{recordId} {
+        allow get: if isValidId(firmId) && isValidId(recordId);
+        allow list: if isValidId(firmId) && existing().firmId == firmId;
+        allow create: if isValidId(firmId)
+          && isValidId(recordId)
+          && isValidFirmRecord(incoming(), firmId, 'cashbook', recordId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (
+            exists(/databases/$(database)/documents/firms/$(firmId))
+            || existsAfter(/databases/$(database)/documents/firms/$(firmId))
+          );
+        allow update: if isValidId(firmId)
+          && isValidId(recordId)
+          && isValidFirmRecord(incoming(), firmId, 'cashbook', recordId)
+          && incoming().firmId == existing().firmId
+          && incoming().collection == existing().collection
+          && incoming().recordId == existing().recordId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['payload', 'updatedAt'])
+          && exists(/databases/$(database)/documents/firms/$(firmId));
+        allow delete: if isValidId(firmId)
+          && isValidId(recordId)
+          && existing().firmId == firmId
+          && exists(/databases/$(database)/documents/firms/$(firmId));
+      }
+
+      match /staff/{recordId} {
+        allow get: if isValidId(firmId) && isValidId(recordId);
+        allow list: if isValidId(firmId) && existing().firmId == firmId;
+        allow create: if isValidId(firmId)
+          && isValidId(recordId)
+          && isValidFirmRecord(incoming(), firmId, 'staff', recordId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (
+            exists(/databases/$(database)/documents/firms/$(firmId))
+            || existsAfter(/databases/$(database)/documents/firms/$(firmId))
+          );
+        allow update: if isValidId(firmId)
+          && isValidId(recordId)
+          && isValidFirmRecord(incoming(), firmId, 'staff', recordId)
+          && incoming().firmId == existing().firmId
+          && incoming().collection == existing().collection
+          && incoming().recordId == existing().recordId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['payload', 'updatedAt'])
+          && exists(/databases/$(database)/documents/firms/$(firmId));
+        allow delete: if isValidId(firmId)
+          && isValidId(recordId)
+          && existing().firmId == firmId
+          && exists(/databases/$(database)/documents/firms/$(firmId));
+      }
+    }
+
+    // --- Global Staff Login & Firm Binding Directory (/staff_accounts/{staffId}) ---
+    match /staff_accounts/{staffId} {
+      allow get: if isValidId(staffId);
+
+      allow list: if existing().syncVersion >= 1;
+
+      allow create: if isValidId(staffId)
+        && isValidStaffAccount(incoming(), staffId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          incoming().isSuperAdmin == true
+          || exists(/databases/$(database)/documents/firms/$(incoming().firmId))
+          || existsAfter(/databases/$(database)/documents/firms/$(incoming().firmId))
+        );
+
+      allow update: if isValidId(staffId)
+        && isValidStaffAccount(incoming(), staffId)
+        && incoming().staffId == existing().staffId
+        && incoming().firmId == existing().firmId
+        && incoming().isSuperAdmin == existing().isSuperAdmin
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'username',
+          'name',
+          'pin',
+          'role',
+          'phone',
+          'isActive',
+          'permissions',
+          'passwordExplicitlySet',
+          'syncVersion',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(staffId)
+        && staffId != 'USR-ADMIN'
+        && existing().isSuperAdmin == false;
+    }
+
+    // --- Read-Only Legacy Single-Store Migration Source (/stores/smartshop_kamalia_main) ---
+    match /stores/{storeId} {
+      allow get: if isValidId(storeId) && storeId == 'smartshop_kamalia_main';
+
+      match /records/{recordId} {
+        allow get: if isValidId(storeId)
+          && storeId == 'smartshop_kamalia_main'
+          && isValidId(recordId);
+        allow list: if isValidId(storeId)
+          && storeId == 'smartshop_kamalia_main'
+          && existing().ownerUid == 'smartshop_kamalia_main';
+      }
+    }
+
+    // --- Startup Connection Verification Probe ---
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+  }
+}
